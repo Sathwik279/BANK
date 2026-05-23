@@ -1,0 +1,16 @@
+This file is used for documentation for this project.
+
+Goal:
+Create a working backend with endpoints and routes and database impl for a banking application.
+
+Technologies used:
+Fast API
+Pydantic
+Starlette
+
+packages:
+fastapi
+uvicorn
+sqlalchemy
+pymysql
+python-dotenv
