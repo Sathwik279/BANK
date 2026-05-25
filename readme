@@ -10,7 +10,48 @@ Starlette
 
 packages:
 fastapi
-uvicorn
+uvicorn# RARE Bank - FastAPI Backend
+
+A robust, secure, and highly concurrent banking API built with FastAPI and SQLAlchemy.
+
+## Core Concepts & Architecture
+
+### 1. FastAPI Concurrency Model (vs. Java / Node.js)
+*   **Java (Spring Boot):** Typically assigns a dedicated OS thread per incoming request. Great for CPU-heavy tasks, but threads consume significant memory.
+*   **Node.js:** Single-threaded, relying entirely on an asynchronous event loop for non-blocking I/O.
+*   **FastAPI (Python):** Python has the Global Interpreter Lock (GIL), meaning only one thread executes Python code at a time. However, FastAPI handles concurrency brilliantly:
+    *   If you use `async def`, it runs on an Event Loop (similar to Node.js).
+    *   If you use standard `def` (like we do in this app), FastAPI runs the endpoint in an external **Thread Pool**. This ensures that slow, blocking operations (like our SQLAlchemy database queries) do not block other incoming requests.
+
+### 2. Transaction Atomicity
+In endpoints like `/transactions`, we manipulate multiple account balances and insert transaction logs. 
+We only call `db.commit()` at the very end of the function. If any Python error or validation fails halfway through, the database automatically rolls back. No money is ever "lost in transit."
+
+### 3. Handling Race Conditions (The "Lost Update" Problem)
+Because FastAPI uses thread pools to handle concurrent requests, two users could theoretically hit a database row at the exact same millisecond. 
+
+**The Problem:**
+1. Request A reads Balance: ₹1,000
+2. Request B reads Balance: ₹1,000
+3. Request A deducts ₹500 and saves Balance: ₹500
+4. Request B deducts ₹500 and saves Balance: ₹500
+*Result:* ₹1,000 was deducted in total, but the database says ₹500 remains. The bank lost ₹500.
+
+**The Solution (Pessimistic Locking):**
+In our transactional endpoints (`update_account`, `create_transaction`), we use SQLAlchemy's `.with_for_update()`.
+This translates to a `SELECT ... FOR UPDATE` SQL query. It places a lock on the database row. If Request B tries to read the row while Request A is modifying it, the database forces Request B to wait until Request A commits its changes.
+
+### 4. Preventing Deadlocks
+Pessimistic locking prevents race conditions but introduces the risk of **Deadlocks**. 
+If User 1 transfers to User 2, and User 2 transfers to User 1 concurrently, the transactions might lock each other out (Request A locks User 1 and waits for User 2; Request B locks User 2 and waits for User 1).
+
+**The Solution:**
+In our `create_transaction` endpoint, we always evaluate and lock the Account rows in a consistent order (lowest `account_id` first). This guarantees that concurrent cross-transfers will queue linearly instead of freezing the database.
+
+## Security
+*   **Authentication:** Passwords are mathematically hashed using `bcrypt` (via `passlib`).
+*   **Stateless Sessions:** We issue JSON Web Tokens (JWT). The token carries the user's encrypted identity, removing the need to store session IDs in the database.
+*   **Authorization:** The `get_current_user` dependency protects endpoints. Endpoint logic ensures users can only view, modify, or transact with accounts they explicitly own.
 sqlalchemy
 pymysql
 python-dotenv

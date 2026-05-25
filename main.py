@@ -153,7 +153,8 @@ def update_account(account_id: int, debit_update: DebitUpdate, db: Session = Dep
     if debit_update.debit <= 0:
         raise HTTPException(status_code=400, detail="Debit amount must be greater than zero")
         
-    user_account = db.query(Accounts).filter(Accounts.account_id == account_id).first()
+    # .with_for_update() applies a row-level lock on this account until the transaction commits
+    user_account = db.query(Accounts).filter(Accounts.account_id == account_id).with_for_update().first()
     if not user_account:
         raise HTTPException(status_code=404, detail="Account not found")
     if user_account.user_id != current_user.user_id:
@@ -191,8 +192,15 @@ def create_transaction(transaction: Transaction, db: Session = Depends(get_db), 
     if transaction.from_account_id == transaction.to_account_id:
         raise HTTPException(status_code=400, detail="Cannot transfer to the same account")
         
-    from_account = db.query(Accounts).filter(Accounts.account_id == transaction.from_account_id).first()
-    to_account = db.query(Accounts).filter(Accounts.account_id == transaction.to_account_id).first()
+    # To prevent deadlocks, we MUST lock the accounts in a consistent order (lowest ID first)
+    if transaction.from_account_id < transaction.to_account_id:
+        from_account = db.query(Accounts).filter(Accounts.account_id == transaction.from_account_id).with_for_update().first()
+        to_account = db.query(Accounts).filter(Accounts.account_id == transaction.to_account_id).with_for_update().first()
+    else:
+        # Lock to_account first if its ID is lower
+        to_account = db.query(Accounts).filter(Accounts.account_id == transaction.to_account_id).with_for_update().first()
+        from_account = db.query(Accounts).filter(Accounts.account_id == transaction.from_account_id).with_for_update().first()
+
     if not from_account or not to_account:
         raise HTTPException(status_code=404, detail="Account not found")
     if from_account.user_id != current_user.user_id:
