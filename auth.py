@@ -6,7 +6,7 @@ from passlib.context import CryptContext
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
-from models import Users
+from database_models import Users
 from utility import get_db
 
 # JWT Configuration
@@ -15,8 +15,8 @@ ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-# This tells FastAPI that the /token endpoint is where we get our token
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
+# This tells FastAPI that the /login endpoint is where we get our token
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login")
 
 def verify_password(plain_password, hashed_password):
     return pwd_context.verify(plain_password, hashed_password)

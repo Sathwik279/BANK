@@ -29,7 +29,7 @@ class Transactions(Base):
     __tablename__ = 'transactions'
 
     transaction_id = Column(Integer, primary_key = True)
-    from_account_id  = Column(Iteger, ForeignKey('accounts.account_id'))
+    from_account_id  = Column(Integer, ForeignKey('accounts.account_id'))
     to_account_id = Column(Integer, ForeignKey('accounts.account_id'))
     # transaction_type = Column(Enum(TransactionType), nullable = True)
     amount = Column(Numeric(15,2), nullable = True)

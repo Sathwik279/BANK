@@ -19,3 +19,14 @@ class Transaction(BaseModel):
     from_account_id: int
     to_account_id: int
     debit: Decimal
+
+class DebitUpdate(BaseModel):
+    debit: Decimal
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str
+
+class LoginUser(BaseModel):
+    phone: str
+    password: str
