@@ -1,11 +1,19 @@
 from pydantic import BaseModel
 import datetime
+from typing import Optional
 from decimal import Decimal
 
-class User(BaseModel):
+class CreateUser(BaseModel):
     name: str
     dob: datetime.date
     phone: str
+    password: str
+
+class UpdateUser(CreateUser):
+    name: Optional[str] = None
+    dob: Optional[datetime.date] = None
+    phone: Optional[str] = None
+    password: Optional[str] = None
 
 class Transaction(BaseModel):
     from_account_id: int

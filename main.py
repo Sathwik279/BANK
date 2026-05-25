@@ -1,6 +1,6 @@
 from fastapi import FastAPI, Depends, HTTPException
-from db import engine
-from models import Base, Users, Accounts, Transactions
+from database_init import engine
+from database_models import Base, Users, Accounts, Transactions
 import datetime
 from utility import get_db, validate_user, error_handler
 from decimal import Decimal
@@ -8,7 +8,7 @@ from decimal import Decimal
 # session  imports
 from sqlalchemy.orm import Session
 
-from pydantic_models import User, Transaction
+from pydantic_models import CreateUser, Transaction, UpdateUser
 
 
 
@@ -30,9 +30,10 @@ def greet():
 # 1. create a user
 @app.post("/users")
 @error_handler
-def create_user(user: User, db: Session = Depends(get_db)):
+def create_user(user: CreateUser, db: Session = Depends(get_db)):
     # as the UserCreate is a pydantic class validation and json from data is automatically collected in that form
     # dont use database models to receive form json or body data
+    hashed_password = 
     new_user = Users(name=user.name,dob=user.dob, phone=user.phone)
     validate_user(new_user)
     db.add(new_user)
@@ -53,15 +54,17 @@ def read_user(user_id: int, db: Session = Depends(get_db)):
 # 1. update a user
 @app.put("/user/{user_id}")
 @error_handler
-def update_user(user_id: int, user: User, db: Session = Depends(get_db)):
+def update_user(user_id: int, user: UpdateUser, db: Session = Depends(get_db)):
     
     user_to_update = db.query(Users).filter(Users.user_id == user_id).first()
     if not user_to_update:
         raise HTTPException(status_code=404, detail="User not found")
         
-    user_to_update.name = user.name
-    user_to_update.dob = user.dob
-    user_to_update.phone = user.phone
+    user_dict = user.model_dump()
+
+    for key,value in user_dict.items():
+        if(value != None):
+            user_to_update.key = value
     
     validate_user(user_to_update)
     db.commit()

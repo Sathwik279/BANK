@@ -1,9 +1,9 @@
 from sqlalchemy.orm import sessionmaker
 import datetime
-from models import Users
+from database_models import Users
 from fastapi import HTTPException
 import functools
-from db import engine
+from database_init import engine
 
 # this SessionLocal object is of type Session and gets the Connection with the database
 SessionLocal = sessionmaker(autocommit = False, autoflush = False, bind = engine)
